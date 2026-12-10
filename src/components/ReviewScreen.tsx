@@ -36,6 +36,7 @@ export function ReviewScreen({
     let active = true;
     let url: string | null = null;
     void fetch(`/api/outfit-reference/${imgId}`, {
+      credentials: 'same-origin',
       headers: { Authorization: `Bearer ${authToken}` },
     })
       .then((res) => (res.ok ? res.blob() : null))

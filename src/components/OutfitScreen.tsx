@@ -72,6 +72,7 @@ export function OutfitScreen({
     let createdUrl: string | null = null;
 
     void fetch(`/api/outfit-reference/${referenceImageId}`, {
+      credentials: 'same-origin',
       headers: { Authorization: `Bearer ${authToken}` },
     })
       .then((res) => (res.ok ? res.blob() : null))
@@ -109,6 +110,7 @@ export function OutfitScreen({
     try {
       const response = await fetch('/api/outfit-reference', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: {
           Authorization: `Bearer ${authToken}`,
           'Content-Type': file.type,
@@ -148,6 +150,7 @@ export function OutfitScreen({
     if (idToDelete) {
       await fetch(`/api/outfit-reference/${idToDelete}`, {
         method: 'DELETE',
+        credentials: 'same-origin',
         headers: { Authorization: `Bearer ${authToken}` },
       }).catch(() => null);
     }

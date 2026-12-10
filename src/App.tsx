@@ -86,6 +86,7 @@ export default function App() {
   const [step, setStep] = useState<PageStep>('opening');
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [accessKeyRequired, setAccessKeyRequired] = useState(false);
+  const [configError, setConfigError] = useState<string | null>(null);
   const [hasInteracted, setHasInteracted] = useState(false);
 
   const [draft, setDraft] = useState<InvitationDraft>(createInitialDraft);
@@ -108,43 +109,48 @@ export default function App() {
   useEffect(() => {
     let active = true;
     fetch('/api/invite/config', { credentials: 'same-origin' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          data: {
-            accessKeyRequired?: boolean;
-            authenticated?: boolean;
-            token?: string;
-            draft?: ServerDraftPayload | null;
-            submission?: ConfirmedSubmission | null;
-          } | null,
-        ) => {
-          if (!active || !data) return;
-          if (data.accessKeyRequired) {
-            setAccessKeyRequired(true);
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP_${res.status}`);
+        }
+        return (await res.json()) as {
+          accessKeyRequired?: boolean;
+          authenticated?: boolean;
+          token?: string;
+          draft?: ServerDraftPayload | null;
+          submission?: ConfirmedSubmission | null;
+        };
+      })
+      .then((data) => {
+        if (!active || !data) return;
+        setConfigError(null);
+        setAccessKeyRequired(Boolean(data.accessKeyRequired));
+        if (data.authenticated && data.token) {
+          setAuthToken(data.token);
+          if (data.submission) {
+            setConfirmedSubmission(data.submission);
+            setStep('success');
+            return;
           }
-          if (data.authenticated && data.token) {
-            setAuthToken(data.token);
-            if (data.submission) {
-              setConfirmedSubmission(data.submission);
-              setStep('success');
-              return;
-            }
-            const restoredDraft = normalizeClientDraft(data.draft);
-            const resumedStep =
-              data.draft?.currentStep && RESUMABLE_DRAFT_STEPS.has(data.draft.currentStep)
-                ? data.draft.currentStep
-                : 'letter';
-            lastSyncedPayloadRef.current = JSON.stringify({
-              ...restoredDraft,
-              currentStep: resumedStep,
-            });
-            setDraft(restoredDraft);
-            setStep(resumedStep);
-          }
-        },
-      )
-      .catch(() => null);
+          const restoredDraft = normalizeClientDraft(data.draft);
+          const resumedStep =
+            data.draft?.currentStep && RESUMABLE_DRAFT_STEPS.has(data.draft.currentStep)
+              ? data.draft.currentStep
+              : 'letter';
+          lastSyncedPayloadRef.current = JSON.stringify({
+            ...restoredDraft,
+            currentStep: resumedStep,
+          });
+          setDraft(restoredDraft);
+          setStep(resumedStep);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setConfigError(
+          'Server xizmati vaqtincha ishlamayapti. Iltimos, birozdan so‘ng qayta urinib ko‘ring.',
+        );
+      });
 
     return () => {
       active = false;
@@ -405,6 +411,7 @@ export default function App() {
               <LoginScreen
                 accessKeyRequired={accessKeyRequired}
                 initialUrlAccessKey={initialUrlAccessKey}
+                configError={configError}
                 onLoginSuccess={(token) => void handleLoginSuccess(token)}
               />
             </motion.div>

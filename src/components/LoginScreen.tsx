@@ -5,12 +5,14 @@ import { useState, type FormEvent } from 'react';
 interface LoginScreenProps {
   accessKeyRequired: boolean;
   initialUrlAccessKey: string;
+  configError?: string | null;
   onLoginSuccess: (token: string) => void;
 }
 
 export function LoginScreen({
   accessKeyRequired,
   initialUrlAccessKey,
+  configError,
   onLoginSuccess,
 }: LoginScreenProps) {
   const [username, setUsername] = useState('');
@@ -177,12 +179,12 @@ export function LoginScreen({
             </div>
           ) : null}
 
-          {errorMessage ? (
+          {errorMessage || configError ? (
             <div
               role="alert"
               className="rounded-xl border border-rose-400/25 bg-rose-950/40 px-3.5 py-2.5 text-xs leading-relaxed text-rose-200"
             >
-              {errorMessage}
+              {errorMessage || configError}
             </div>
           ) : null}
 
