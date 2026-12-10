@@ -9,7 +9,7 @@ const PRIMARY_YOUTUBE_URL = 'https://www.youtube.com/watch?v=M1yj6o-PqhI';
 const FALLBACK_YOUTUBE_URL = 'https://www.youtube.com/watch?v=tD_-d87uO7k';
 
 const CONFIGURED_YOUTUBE_URL =
-  (import.meta.env.VITE_YOUTUBE_MUSIC_URL as string | undefined)?.trim() || PRIMARY_YOUTUBE_URL;
+  (import.meta.env?.VITE_YOUTUBE_MUSIC_URL as string | undefined)?.trim() || PRIMARY_YOUTUBE_URL;
 
 function extractYouTubeVideoId(rawUrl: string): string | null {
   try {
