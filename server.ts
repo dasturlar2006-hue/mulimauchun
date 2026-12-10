@@ -128,7 +128,6 @@ interface StoreState {
   submissions: Record<string, StoredSubmission>;
   processedIds: Record<string, StoredSubmission>;
   uploads: Record<string, UploadRecord>;
-  // Legacy read-only archive field if present in pre-existing files; never served to new sessions
   activeSubmission?: StoredSubmission | null;
 }
 
@@ -547,7 +546,20 @@ function createExpressApp() {
   app.use((req, _res, next) => {
     const reqAny = req as Request & { _body?: boolean };
     if (!reqAny._body && req.body !== undefined) {
-      if (typeof req.body === 'string' && req.is('application/json')) {
+      const contentType = String(req.headers['content-type'] || '').toLowerCase();
+      const isJsonContent = contentType.includes('application/json') || contentType.includes('+json');
+      if (Buffer.isBuffer(req.body)) {
+        if (isJsonContent) {
+          try {
+            req.body = JSON.parse(req.body.toString('utf8'));
+            reqAny._body = true;
+          } catch {
+            // ignore malformed JSON buffer
+          }
+        } else {
+          reqAny._body = true;
+        }
+      } else if (typeof req.body === 'string' && isJsonContent) {
         try {
           req.body = JSON.parse(req.body);
           reqAny._body = true;
