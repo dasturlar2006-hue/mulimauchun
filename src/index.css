@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: #060b18;
+    color: #f6f2ea;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100dvh;
+    background:
+      radial-gradient(120% 80% at 50% 0%, rgba(28, 49, 94, 0.42) 0%, rgba(10, 19, 41, 0.85) 52%, #060b18 100%),
+      #060b18;
+    color: #f6f2ea;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.winter-glass {
+  background: linear-gradient(165deg, rgba(16, 29, 58, 0.78) 0%, rgba(9, 17, 36, 0.86) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(223, 192, 138, 0.16);
+  box-shadow: 0 24px 60px -20px rgba(2, 6, 18, 0.75);
+}
+
+.winter-glass-subtle {
+  background: rgba(13, 24, 49, 0.64);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(223, 192, 138, 0.14);
+}
+
+.gold-shimmer-text {
+  background: linear-gradient(115deg, #f6f2ea 10%, #dfc08a 48%, #f8ead0 68%, #c9a461 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

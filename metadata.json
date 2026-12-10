@@ -1,0 +1,6 @@
+{
+  "name": "Muslima — Maxsus Taklifnoma",
+  "description": "2027-yil Yangi yil uchrashuvi uchun maxsus qishki interaktiv taklifnoma.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
