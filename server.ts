@@ -1,14 +1,17 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { createServer as createViteServer } from 'vite';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const IS_VERCEL = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = IS_VERCEL
+  ? path.join(os.tmpdir(), 'muslima-invite-data')
+  : path.resolve(process.cwd(), 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const SUBMISSIONS_FILE = path.join(DATA_DIR, 'submissions.json');
 
@@ -70,7 +73,7 @@ interface StoreState {
   uploads: Record<string, { filename: string; mimeType: string; sizeBytes: number; createdAt: string }>;
 }
 
-const activeSessions = new Map<string, SessionRecord>();
+const revokedSessions = new Set<string>();
 const loginRateLimits = new Map<string, RateLimitRecord>();
 const inFlightSubmissions = new Set<string>();
 
@@ -127,10 +130,9 @@ function verifyAccessKey(providedKey: string | undefined): boolean {
   return safeEqualStrings(providedKey.trim(), requiredKey);
 }
 
-function createSignedToken(participant: string): string {
+function createSignedToken(_participant: string): string {
   const sessionId = crypto.randomUUID();
   const expiresAt = Date.now() + SESSION_TTL_MS;
-  activeSessions.set(sessionId, { participant, expiresAt });
   const payload = `${sessionId}.${expiresAt}`;
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('hex');
   return `${payload}.${sig}`;
@@ -143,9 +145,9 @@ function verifyBearerToken(authHeader: string | undefined): SessionRecord | null
   if (parts.length !== 3) return null;
   const [sessionId, expiresStr, sig] = parts;
   if (!UUID_REGEX.test(sessionId)) return null;
+  if (revokedSessions.has(sessionId)) return null;
   const expiresAt = Number(expiresStr);
   if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) {
-    activeSessions.delete(sessionId);
     return null;
   }
   const expectedSig = crypto
@@ -153,12 +155,7 @@ function verifyBearerToken(authHeader: string | undefined): SessionRecord | null
     .update(`${sessionId}.${expiresStr}`)
     .digest('hex');
   if (!safeEqualStrings(sig, expectedSig)) return null;
-  const record = activeSessions.get(sessionId);
-  if (!record || Date.now() > record.expiresAt) {
-    activeSessions.delete(sessionId);
-    return null;
-  }
-  return record;
+  return { participant: 'Muslima', expiresAt };
 }
 
 function extractSessionId(authHeader: string | undefined): string | null {
@@ -318,7 +315,7 @@ function deleteUploadFile(imageId: string, store: StoreState): void {
   delete store.uploads[imageId];
 }
 
-async function startServer(): Promise<void> {
+function createExpressApp() {
   const app = express();
   app.set('trust proxy', 1);
 
@@ -462,7 +459,7 @@ async function startServer(): Promise<void> {
   app.post('/api/auth/logout', (req, res) => {
     const sessionId = extractSessionId(req.headers.authorization);
     if (sessionId) {
-      activeSessions.delete(sessionId);
+      revokedSessions.add(sessionId);
     }
     res.json({ ok: true });
   });
@@ -725,7 +722,14 @@ async function startServer(): Promise<void> {
     res.json({ ok: true, deleted: true });
   });
 
+  return app;
+}
+
+export const app = createExpressApp();
+
+async function startStandaloneServer(): Promise<void> {
   if (!IS_PRODUCTION) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -744,7 +748,11 @@ async function startServer(): Promise<void> {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err instanceof Error ? err.message : 'Unknown error');
-  process.exit(1);
-});
+if (!IS_VERCEL) {
+  startStandaloneServer().catch((err) => {
+    console.error('Failed to start server:', err instanceof Error ? err.message : 'Unknown error');
+    process.exit(1);
+  });
+}
+
+export default app;
