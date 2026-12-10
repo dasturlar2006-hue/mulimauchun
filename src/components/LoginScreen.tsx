@@ -38,6 +38,7 @@ export function LoginScreen({
     try {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username: trimmedUser,
@@ -52,9 +53,11 @@ export function LoginScreen({
       } | null;
 
       if (!response.ok || !data?.token) {
-        setErrorMessage(
-          data?.error || 'Kirish amalga oshmadi. Iltimos, ma’lumotlarni tekshiring.',
-        );
+        const fallbackError =
+          response.status === 404 || response.status === 405 || response.status >= 500
+            ? 'Server xizmati vaqtincha ishlamayapti. Iltimos, birozdan so‘ng qayta urinib ko‘ring.'
+            : 'Kirish amalga oshmadi. Iltimos, ma’lumotlarni tekshiring.';
+        setErrorMessage(data?.error || fallbackError);
         return;
       }
 
